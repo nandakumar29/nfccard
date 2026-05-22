@@ -1524,7 +1524,10 @@ END:VCARD`;
                 phone: document.getElementById('cardPhone').value,
                 website: document.getElementById('cardWebsite').value,
                 company: document.getElementById('cardCompany').value,
-                bio: document.getElementById('cardBio').value
+                bio: document.getElementById('cardBio').value,
+                theme: currentCard.theme,
+                bgImage: currentCard.bgImage,
+                profileImage: currentCard.profileImage
             };
 
             const encoded = btoa(JSON.stringify(cardData));
@@ -1647,27 +1650,110 @@ END:VCARD`;
             if (cardData) {
                 try {
                     const card = JSON.parse(atob(cardData));
-                    document.getElementById('cardName').value = card.name || '';
-                    document.getElementById('cardTitle').value = card.title || '';
-                    document.getElementById('cardEmail').value = card.email || '';
-                    document.getElementById('cardPhone').value = card.phone || '';
-                    document.getElementById('cardWebsite').value = card.website || '';
-                    document.getElementById('cardCompany').value = card.company || '';
-                    document.getElementById('cardBio').value = card.bio || '';
-
-                    if (card.theme) {
-                        currentCard.theme = card.theme;
-                        document.querySelectorAll('.color-option').forEach(o => {
-                            o.classList.toggle('active', o.dataset.color === card.theme);
-                        });
-                    }
-
-                    updatePreview();
-                    showToast('Card loaded from link!', 'success');
+                    showSharedCardView(card);
                 } catch (e) {
                     console.error('Failed to load card from URL', e);
                 }
             }
+        }
+
+        function showSharedCardView(card) {
+            // Hide all main content
+            document.querySelector('.header').style.display = 'none';
+            document.getElementById('hero').style.display = 'none';
+            document.getElementById('creator-section').style.display = 'none';
+            document.getElementById('saved-section').style.display = 'none';
+            document.getElementById('about-section').style.display = 'none';
+
+            // Create shared view container
+            const existingView = document.getElementById('shared-card-view');
+            if (existingView) existingView.remove();
+
+            const bgStyle = card.bgImage 
+                ? `background: url(${card.bgImage}) center/cover`
+                : `background: ${getThemeGradient(card.theme || 'gradient1')}`;
+
+            const view = document.createElement('div');
+            view.id = 'shared-card-view';
+            view.style.cssText = 'min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;background:var(--darker);';
+
+            view.innerHTML = `
+                <div style="margin-bottom:2rem;text-align:center;">
+                    <div style="font-size:2.5rem;font-weight:800;margin-bottom:0.5rem;background:var(--gradient-1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
+                        NFC Card
+                    </div>
+                    <p style="color:var(--text-muted);">Tap the card to save contact</p>
+                </div>
+
+                <div class="card-preview-wrapper" style="margin-bottom:2rem;">
+                    <div class="nfc-card" style="width:400px;height:240px;cursor:pointer;" onclick="downloadSharedCard()">
+                        <div class="card-bg" style="${bgStyle};position:absolute;inset:0;"></div>
+                        <div class="card-overlay" style="position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,0,0,0.3) 0%,rgba(0,0,0,0.1) 100%);"></div>
+                        <div class="card-content" style="position:relative;z-index:2;padding:1.5rem;height:100%;display:flex;flex-direction:column;justify-content:space-between;">
+                            <div class="card-header" style="display:flex;justify-content:space-between;align-items:flex-start;">
+                                <div class="card-logo" style="width:56px;height:56px;border-radius:14px;background:rgba(255,255,255,0.2);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;font-size:1.5rem;overflow:hidden;">
+                                    ${card.profileImage ? `<img src="${card.profileImage}" style="width:100%;height:100%;object-fit:cover;border-radius:14px;">` : '<i class="fas fa-user" style="color:white;"></i>'}
+                                </div>
+                                <div class="card-chip" style="width:48px;height:36px;background:linear-gradient(135deg,#fbbf24 0%,#f59e0b 100%);border-radius:8px;position:relative;overflow:hidden;">
+                                    <div style="position:absolute;top:50%;left:0;right:0;height:1px;background:rgba(0,0,0,0.3);"></div>
+                                    <div style="position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(0,0,0,0.3);"></div>
+                                </div>
+                            </div>
+                            <div class="card-body" style="text-align:left;">
+                                <div class="card-name" style="font-size:1.5rem;font-weight:700;margin-bottom:0.25rem;text-shadow:0 2px 4px rgba(0,0,0,0.3);color:white;">${card.name || 'Your Name'}</div>
+                                <div class="card-title" style="font-size:1rem;opacity:0.9;margin-bottom:0.75rem;color:white;">${card.title || ''}${card.company ? ' at ' + card.company : ''}</div>
+                                <div class="card-contact" style="display:flex;gap:1.5rem;font-size:0.875rem;opacity:0.9;color:white;">
+                                    ${card.email ? `<span><i class="fas fa-envelope"></i> ${card.email}</span>` : ''}
+                                    ${card.phone ? `<span><i class="fas fa-phone"></i> ${card.phone}</span>` : ''}
+                                </div>
+                            </div>
+                            <div class="card-footer" style="display:flex;justify-content:space-between;align-items:center;">
+                                <div class="card-nfc-icon" style="display:flex;align-items:center;gap:0.5rem;font-size:0.875rem;font-weight:600;background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);padding:0.5rem 1rem;border-radius:20px;color:white;">
+                                    <i class="fas fa-wifi"></i> NFC
+                                </div>
+                                <div class="nfc-wave" style="position:relative;width:36px;height:36px;">
+                                    <div style="position:absolute;inset:0;border:2px solid rgba(255,255,255,0.5);border-radius:50%;animation:nfcPulse 2s infinite;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;">
+                    ${card.email ? `<a href="mailto:${card.email}" class="btn btn-primary" style="text-decoration:none;"><i class="fas fa-envelope"></i> Email</a>` : ''}
+                    ${card.phone ? `<a href="tel:${card.phone}" class="btn btn-primary" style="text-decoration:none;"><i class="fas fa-phone"></i> Call</a>` : ''}
+                    ${card.website ? `<a href="${card.website}" target="_blank" class="btn btn-secondary" style="text-decoration:none;"><i class="fas fa-globe"></i> Website</a>` : ''}
+                    <button class="btn btn-success" onclick="downloadSharedCard()"><i class="fas fa-download"></i> Save Card</button>
+                </div>
+
+                <div style="margin-top:2rem;text-align:center;">
+                    <p style="color:var(--text-muted);font-size:0.875rem;">Powered by <a href="https://github.com" target="_blank" style="color:var(--primary);text-decoration:none;">NFC Card Creator</a></p>
+                </div>
+            `;
+
+            document.body.appendChild(view);
+
+            // Add nfcPulse animation if not present
+            if (!document.getElementById('shared-anim')) {
+                const style = document.createElement('style');
+                style.id = 'shared-anim';
+                style.textContent = `
+                    @keyframes nfcPulse {
+                        0% { transform: scale(1); opacity: 1; }
+                        100% { transform: scale(2); opacity: 0; }
+                    }
+                `;
+                document.head.appendChild(style);
+            }
+        }
+
+        function downloadSharedCard() {
+            const cardElement = document.querySelector('#shared-card-view .nfc-card');
+            if (!cardElement) return;
+
+            // Use html2canvas approach or simple print
+            showToast('Use Print to PDF to save this card', 'success');
+            window.print();
         }
 
         window.addEventListener('click', (e) => {

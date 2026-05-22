@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NFC Card Creator - Design Your Smart Card</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #818cf8;
+            --secondary: #ec4899;
+            --accent: #06b6d4;
+            --dark: #0f172a;
+            --darker: #020617;
+            --card-bg: #1e293b;
+            --surface: #334155;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border: #475569;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --gradient-1: linear-gradient(135deg, #6366f1 0%, #ec4899 100%);
+            --gradient-2: linear-gradient(135deg, #06b6d4 0%, #6366f1 100%);
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.3);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--darker);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .bg-animation {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: radial-gradient(circle at 20% 80%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 20%, rgba(236, 72, 153, 0.15) 0%, transparent 50%),
+                        radial-gradient(circle at 40% 40%, rgba(6, 182, 212, 0.1) 0%, transparent 50%);
+            animation: bgFloat 20s ease-in-out infinite;
+        }
+
+        @keyframes bgFloat {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(30px, -30px) rotate(1deg); }
+            66% { transform: translate(-20px, 20px) rotate(-1deg); }
+        }
+
+        .header {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-decoration: none;
+        }
+
+        .logo-icon {
+            width: 40px; height: 40px;
+            background: var(--gradient-1);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            color: white;
+            box-shadow: var(--shadow-glow);
+        }
+
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s;
+            cursor: pointer;
+            background: none;
+            border: none;
+            font-family: inherit;
+            font-size: 1rem;
+        }
+
+        .nav-link:hover, .nav-link.active { color: var(--text); }
+
+        .btn {
+            padding: 0.625rem 1.25rem;
+            border-radius: 10px;
+            border: none;
+            font-family: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .btn-primary {
+            background: var(--gradient-1);
+            color: white;
+            box-shadow: var(--shadow);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .btn-secondary {
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--card-bg);
+            border-color: var(--primary);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #16a34a;
+            transform: translateY(-2px);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .hero {
+            text-align: center;
+            padding: 3rem 0 2rem;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            line-height: 1.1;
+        }
+
+        .hero h1 span {
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero p {
+            color: var(--text-muted);
+            font-size: 1.125rem;
+            max-width: 600px;
+            margin: 0 auto 2rem;
+        }
+
+        .app-layout {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        @media (max-width: 1024px) {
+            .app-layout { grid-template-columns: 1fr; }
+        }
+
+        .sidebar {
+            background: var(--card-bg);
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            padding: 1.5rem;
+            height: fit-content;
+            position: sticky;
+            top: 100px;
+        }
+
+        .sidebar-title {
+            font-size: 1.125rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .sidebar-title i { color: var(--primary); }
+
+        .form-group { margin-bottom: 1.25rem; }
+
+        .form-label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+        }
+
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.875rem;
+            transition: all 0.3s;
+        }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .color-picker-wrapper {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .color-option {
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .color-option:hover { transform: scale(1.1); }
+
+        .color-option.active {
+            border-color: white;
+            box-shadow: 0 0 0 2px var(--primary);
+        }
+
+        .color-option.active::after {
+            content: '✓';
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .image-upload {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: var(--surface);
+        }
+
+        .image-upload:hover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .image-upload i {
+            font-size: 2rem;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .image-upload p {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        .image-preview {
+            margin-top: 1rem;
+            border-radius: 10px;
+            overflow: hidden;
+            display: none;
+        }
+
+        .image-preview img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .template-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+        }
+
+        .template-option {
+            aspect-ratio: 4/3;
+            border-radius: 10px;
+            border: 2px solid var(--border);
+            cursor: pointer;
+            overflow: hidden;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .template-option:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .template-option.active {
+            border-color: var(--primary);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .template-option img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .template-option .template-name {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            background: rgba(0,0,0,0.7);
+            padding: 0.25rem;
+            font-size: 0.75rem;
+            text-align: center;
+        }
+
+        .preview-area {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .preview-container {
+            background: var(--card-bg);
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .preview-title {
+            font-size: 1.125rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .preview-title i { color: var(--accent); }
+
+        .card-preview-wrapper {
+            perspective: 1000px;
+            display: inline-block;
+        }
+
+        .nfc-card {
+            width: 340px;
+            height: 200px;
+            border-radius: 16px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            margin: 0 auto;
+        }
+
+        .nfc-card:hover {
+            transform: rotateY(5deg) rotateX(5deg);
+        }
+
+        .card-bg {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .card-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.1) 100%);
+        }
+
+        .card-content {
+            position: relative;
+            z-index: 2;
+            padding: 1.5rem;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .card-logo {
+            width: 48px; height: 48px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            overflow: hidden;
+        }
+
+        .card-logo img {
+            width: 100%; height: 100%;
+            object-fit: cover;
+        }
+
+        .card-chip {
+            width: 40px; height: 30px;
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            border-radius: 6px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-chip::before {
+            content: '';
+            position: absolute;
+            top: 50%; left: 0; right: 0;
+            height: 1px;
+            background: rgba(0,0,0,0.3);
+        }
+
+        .card-chip::after {
+            content: '';
+            position: absolute;
+            left: 50%; top: 0; bottom: 0;
+            width: 1px;
+            background: rgba(0,0,0,0.3);
+        }
+
+        .card-body { text-align: left; }
+
+        .card-name {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .card-title {
+            font-size: 0.875rem;
+            opacity: 0.9;
+            margin-bottom: 0.5rem;
+        }
+
+        .card-contact {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.75rem;
+            opacity: 0.8;
+        }
+
+        .card-contact span {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-nfc-icon {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            padding: 0.375rem 0.75rem;
+            border-radius: 20px;
+        }
+
+        .qr-section {
+            background: var(--card-bg);
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .qr-container {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 16px;
+            display: inline-block;
+            margin: 1rem 0;
+        }
+
+        #qrcode { display: flex; justify-content: center; }
+
+        .actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-large { padding: 1rem 2rem; font-size: 1rem; }
+
+        .saved-section { margin-top: 3rem; }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .section-title { font-size: 1.5rem; font-weight: 700; }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .saved-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        .saved-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--primary);
+        }
+
+        .saved-card-preview {
+            height: 180px;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+
+        .saved-card-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 60%);
+        }
+
+        .saved-card-info {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            padding: 1rem;
+        }
+
+        .saved-card-name { font-weight: 700; font-size: 1.125rem; }
+
+        .saved-card-actions {
+            padding: 1rem;
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .saved-card-actions .btn { flex: 1; justify-content: center; }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal {
+            background: var(--card-bg);
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: modalSlide 0.3s ease;
+        }
+
+        @keyframes modalSlide {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title { font-size: 1.25rem; font-weight: 700; }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .modal-close:hover { color: var(--text); }
+
+        .modal-body { padding: 1.5rem; }
+
+        .modal-footer {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+        }
+
+        .toast-container {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .toast {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            box-shadow: var(--shadow-lg);
+            animation: toastSlide 0.3s ease;
+            min-width: 300px;
+        }
+
+        @keyframes toastSlide {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .toast-icon {
+            width: 32px; height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .toast-success .toast-icon {
+            background: rgba(34, 197, 94, 0.2);
+            color: var(--success);
+        }
+
+        .toast-error .toast-icon {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--error);
+        }
+
+        .toast-content { flex: 1; }
+
+        .toast-title { font-weight: 600; font-size: 0.875rem; }
+
+        .toast-message {
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+            margin-top: 0.125rem;
+        }
+
+        .link-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin: 1rem 0;
+        }
+
+        .link-box input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-family: monospace;
+            font-size: 0.875rem;
+        }
+
+        .link-box input:focus { outline: none; }
+
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 2rem; }
+            .header-content { padding: 1rem; }
+            .nav-links { display: none; }
+            .container { padding: 1rem; }
+            .nfc-card { width: 100%; max-width: 340px; }
+        }
+
+        .spinner {
+            width: 24px; height: 24px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            background: var(--surface);
+            padding: 0.375rem;
+            border-radius: 12px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 0.625rem;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-family: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s;
+            font-size: 0.875rem;
+        }
+
+        .tab.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .tab-content { display: none; }
+
+        .tab-content.active { display: block; }
+
+        .nfc-wave {
+            position: absolute;
+            top: 50%; right: 1rem;
+            transform: translateY(-50%);
+            width: 30px; height: 30px;
+        }
+
+        .nfc-wave::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border: 2px solid rgba(255,255,255,0.5);
+            border-radius: 50%;
+            animation: nfcPulse 2s infinite;
+        }
+
+        @keyframes nfcPulse {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+
+    <header class="header">
+        <div class="header-content">
+            <a href="#" class="logo">
+                <div class="logo-icon">
+                    <i class="fas fa-wifi"></i>
+                </div>
+                <span class="logo-text">NFC Creator</span>
+            </a>
+            <nav class="nav-links">
+                <button class="nav-link active" onclick="showSection('creator')">Creator</button>
+                <button class="nav-link" onclick="showSection('saved')">My Cards</button>
+                <button class="nav-link" onclick="showSection('about')">About</button>
+                <button class="btn btn-primary" onclick="exportAllCards()">
+                    <i class="fas fa-download"></i> Export All
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="hero" id="hero">
+            <h1>Design Your <span>NFC Smart Card</span></h1>
+            <p>Create beautiful, customizable NFC cards with QR codes, contact info, and share them instantly with public links.</p>
+        </div>
+
+        <div id="creator-section">
+            <div class="app-layout">
+                <aside class="sidebar">
+                    <div class="tabs">
+                        <button class="tab active" onclick="switchTab('design')">Design</button>
+                        <button class="tab" onclick="switchTab('content')">Content</button>
+                    </div>
+
+                    <div id="design-tab" class="tab-content active">
+                        <div class="sidebar-title">
+                            <i class="fas fa-palette"></i>
+                            Card Theme
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Background Color</label>
+                            <div class="color-picker-wrapper" id="bgColors">
+                                <div class="color-option active" style="background: linear-gradient(135deg, #6366f1, #ec4899)" data-color="gradient1"></div>
+                                <div class="color-option" style="background: linear-gradient(135deg, #06b6d4, #6366f1)" data-color="gradient2"></div>
+                                <div class="color-option" style="background: linear-gradient(135deg, #f59e0b, #ef4444)" data-color="gradient3"></div>
+                                <div class="color-option" style="background: linear-gradient(135deg, #10b981, #06b6d4)" data-color="gradient4"></div>
+                                <div class="color-option" style="background: linear-gradient(135deg, #8b5cf6, #ec4899)" data-color="gradient5"></div>
+                                <div class="color-option" style="background: #1e293b" data-color="dark"></div>
+                                <div class="color-option" style="background: #0f172a" data-color="darker"></div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Card Background Image</label>
+                            <div class="image-upload" onclick="document.getElementById('cardBgInput').click()">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <p>Click to upload background image</p>
+                                <small style="color: var(--text-muted)">or drag and drop</small>
+                            </div>
+                            <input type="file" id="cardBgInput" accept="image/*" style="display: none" onchange="handleBgUpload(event)">
+                            <div class="image-preview" id="bgPreview">
+                                <img id="bgPreviewImg" src="" alt="Background preview">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Card Style</label>
+                            <div class="template-grid">
+                                <div class="template-option active" onclick="selectTemplate('modern')">
+                                    <div style="background: linear-gradient(135deg, #6366f1, #ec4899); height: 100%; display: flex; align-items: center; justify-content: center;">
+                                        <span style="font-size: 0.75rem;">Modern</span>
+                                    </div>
+                                </div>
+                                <div class="template-option" onclick="selectTemplate('minimal')">
+                                    <div style="background: #1e293b; height: 100%; display: flex; align-items: center; justify-content: center;">
+                                        <span style="font-size: 0.75rem;">Minimal</span>
+                                    </div>
+                                </div>
+                                <div class="template-option" onclick="selectTemplate('gradient')">
+                                    <div style="background: linear-gradient(135deg, #06b6d4, #6366f1); height: 100%; display: flex; align-items: center; justify-content: center;">
+                                        <span style="font-size: 0.75rem;">Ocean</span>
+                                    </div>
+                                </div>
+                                <div class="template-option" onclick="selectTemplate('dark')">
+                                    <div style="background: linear-gradient(135deg, #0f172a, #334155); height: 100%; display: flex; align-items: center; justify-content: center;">
+                                        <span style="font-size: 0.75rem;">Dark</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="content-tab" class="tab-content">
+                        <div class="sidebar-title">
+                            <i class="fas fa-user"></i>
+                            Personal Info
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Full Name</label>
+                            <input type="text" class="form-input" id="cardName" placeholder="John Doe" oninput="updatePreview()">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Job Title</label>
+                            <input type="text" class="form-input" id="cardTitle" placeholder="Product Designer" oninput="updatePreview()">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Company</label>
+                            <input type="text" class="form-input" id="cardCompany" placeholder="Acme Inc." oninput="updatePreview()">
+                        </div>
+
+                        <div class="sidebar-title" style="margin-top: 1.5rem;">
+                            <i class="fas fa-address-card"></i>
+                            Contact Details
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-input" id="cardEmail" placeholder="john@example.com" oninput="updatePreview()">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Phone</label>
+                            <input type="tel" class="form-input" id="cardPhone" placeholder="+1 234 567 890" oninput="updatePreview()">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Website</label>
+                            <input type="url" class="form-input" id="cardWebsite" placeholder="https://example.com" oninput="updatePreview()">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Bio / Tagline</label>
+                            <textarea class="form-textarea" id="cardBio" placeholder="Brief description..." oninput="updatePreview()"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Profile Photo</label>
+                            <div class="image-upload" onclick="document.getElementById('profileInput').click()">
+                                <i class="fas fa-camera"></i>
+                                <p>Upload profile photo</p>
+                            </div>
+                            <input type="file" id="profileInput" accept="image/*" style="display: none" onchange="handleProfileUpload(event)">
+                            <div class="image-preview" id="profilePreview">
+                                <img id="profilePreviewImg" src="" alt="Profile preview">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-success btn-large" style="width: 100%; margin-top: 1rem;" onclick="saveCard()">
+                        <i class="fas fa-save"></i> Save Card
+                    </button>
+                </aside>
+
+                <div class="preview-area">
+                    <div class="preview-container">
+                        <div class="preview-title">
+                            <i class="fas fa-eye"></i>
+                            Live Preview
+                        </div>
+
+                        <div class="card-preview-wrapper">
+                            <div class="nfc-card" id="cardPreview">
+                                <div class="card-bg" id="cardBg"></div>
+                                <div class="card-overlay"></div>
+                                <div class="card-content">
+                                    <div class="card-header">
+                                        <div class="card-logo" id="cardLogo">
+                                            <i class="fas fa-user"></i>
+                                        </div>
+                                        <div class="card-chip"></div>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="card-name" id="previewName">Your Name</div>
+                                        <div class="card-title" id="previewTitle">Job Title</div>
+                                        <div class="card-contact">
+                                            <span id="previewEmail"><i class="fas fa-envelope"></i> email</span>
+                                            <span id="previewPhone"><i class="fas fa-phone"></i> phone</span>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer">
+                                        <div class="card-nfc-icon">
+                                            <i class="fas fa-wifi"></i>
+                                            NFC
+                                        </div>
+                                        <div class="nfc-wave"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="qr-section">
+                        <div class="preview-title">
+                            <i class="fas fa-qrcode"></i>
+                            QR Code
+                        </div>
+                        <p style="color: var(--text-muted); margin-bottom: 1rem;">Scan to save contact or visit website</p>
+                        <div class="qr-container">
+                            <div id="qrcode"></div>
+                        </div>
+                        <div class="actions">
+                            <button class="btn btn-secondary" onclick="downloadQR()">
+                                <i class="fas fa-download"></i> Download QR
+                            </button>
+                            <button class="btn btn-primary" onclick="generatePublicLink()">
+                                <i class="fas fa-link"></i> Generate Public Link
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="saved-section" style="display: none;">
+            <div class="saved-section">
+                <div class="section-header">
+                    <h2 class="section-title">My NFC Cards</h2>
+                    <button class="btn btn-primary" onclick="showSection('creator')">
+                        <i class="fas fa-plus"></i> Create New
+                    </button>
+                </div>
+                <div class="cards-grid" id="savedCardsGrid"></div>
+            </div>
+        </div>
+
+        <div id="about-section" style="display: none;">
+            <div class="preview-container" style="max-width: 800px; margin: 0 auto;">
+                <div class="preview-title">
+                    <i class="fas fa-info-circle"></i>
+                    About NFC Card Creator
+                </div>
+                <div style="text-align: left; color: var(--text-muted); line-height: 1.8;">
+                    <p style="margin-bottom: 1rem;">
+                        <strong style="color: var(--text);">NFC Card Creator</strong> is a free, open-source tool for designing and generating NFC-enabled digital business cards. 
+                        All data is stored locally in your browser for privacy.
+                    </p>
+                    <h3 style="color: var(--text); margin: 1.5rem 0 0.75rem;">Features</h3>
+                    <ul style="margin-left: 1.5rem; margin-bottom: 1rem;">
+                        <li>Customizable card designs with gradients and images</li>
+                        <li>QR code generation for easy sharing</li>
+                        <li>Public link generation for online sharing</li>
+                        <li>Export cards as JSON for backup</li>
+                        <li>Responsive design for all devices</li>
+                    </ul>
+                    <h3 style="color: var(--text); margin: 1.5rem 0 0.75rem;">How to Use</h3>
+                    <ol style="margin-left: 1.5rem; margin-bottom: 1rem;">
+                        <li>Fill in your personal and contact information</li>
+                        <li>Choose a theme or upload a custom background</li>
+                        <li>Preview your card in real-time</li>
+                        <li>Save the card to your collection</li>
+                        <li>Generate a QR code or public link to share</li>
+                    </ol>
+                    <p>
+                        <strong style="color: var(--text);">Note:</strong> This is a static application designed for GitHub Pages hosting. 
+                        For production NFC functionality, integrate with an NFC writer app or service.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="modal-overlay" id="linkModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Public Link Generated</h3>
+                <button class="modal-close" onclick="closeModal('linkModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="color: var(--text-muted); margin-bottom: 1rem;">
+                    Your card is now accessible via this public link. Anyone with this link can view your card.
+                </p>
+                <div class="link-box">
+                    <i class="fas fa-link" style="color: var(--primary);"></i>
+                    <input type="text" id="publicLink" readonly value="">
+                    <button class="btn btn-primary" onclick="copyLink()">
+                        <i class="fas fa-copy"></i>
+                    </button>
+                </div>
+                <div style="margin-top: 1.5rem;">
+                    <p style="font-weight: 600; margin-bottom: 0.5rem;">Share via:</p>
+                    <div style="display: flex; gap: 0.75rem;">
+                        <button class="btn btn-secondary" onclick="shareVia('twitter')">
+                            <i class="fab fa-twitter"></i> Twitter
+                        </button>
+                        <button class="btn btn-secondary" onclick="shareVia('linkedin')">
+                            <i class="fab fa-linkedin"></i> LinkedIn
+                        </button>
+                        <button class="btn btn-secondary" onclick="shareVia('email')">
+                            <i class="fas fa-envelope"></i> Email
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('linkModal')">Close</button>
+                <button class="btn btn-primary" onclick="copyLink()">Copy Link</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="viewModal">
+        <div class="modal" style="max-width: 500px;">
+            <div class="modal-header">
+                <h3 class="modal-title">Card Details</h3>
+                <button class="modal-close" onclick="closeModal('viewModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="viewModalBody"></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('viewModal')">Close</button>
+                <button class="btn btn-primary" onclick="downloadCurrentCard()">
+                    <i class="fas fa-download"></i> Download
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        let currentCard = {
+            id: null, name: '', title: '', company: '', email: '', phone: '',
+            website: '', bio: '', theme: 'gradient1', template: 'modern',
+            bgImage: null, profileImage: null, createdAt: null
+        };
+
+        let savedCards = JSON.parse(localStorage.getItem('nfcCards')) || [];
+        let qrCode = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updatePreview();
+            generateQR();
+            loadSavedCards();
+            setupColorPicker();
+            checkUrlParams();
+        });
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tab + '-tab').classList.add('active');
+        }
+
+        function showSection(section) {
+            document.getElementById('creator-section').style.display = 'none';
+            document.getElementById('saved-section').style.display = 'none';
+            document.getElementById('about-section').style.display = 'none';
+            document.getElementById('hero').style.display = 'none';
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+
+            if (section === 'creator') {
+                document.getElementById('creator-section').style.display = 'block';
+                document.getElementById('hero').style.display = 'block';
+            } else if (section === 'saved') {
+                document.getElementById('saved-section').style.display = 'block';
+                loadSavedCards();
+            } else if (section === 'about') {
+                document.getElementById('about-section').style.display = 'block';
+            }
+
+            if (event && event.target) event.target.classList.add('active');
+        }
+
+        function setupColorPicker() {
+            document.querySelectorAll('.color-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    document.querySelectorAll('.color-option').forEach(o => o.classList.remove('active'));
+                    this.classList.add('active');
+                    currentCard.theme = this.dataset.color;
+                    updatePreview();
+                });
+            });
+        }
+
+        function selectTemplate(template) {
+            document.querySelectorAll('.template-option').forEach(t => t.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            currentCard.template = template;
+            updatePreview();
+        }
+
+        function handleBgUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    currentCard.bgImage = e.target.result;
+                    document.getElementById('bgPreviewImg').src = e.target.result;
+                    document.getElementById('bgPreview').style.display = 'block';
+                    updatePreview();
+                    showToast('Background image uploaded', 'success');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function handleProfileUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    currentCard.profileImage = e.target.result;
+                    document.getElementById('profilePreviewImg').src = e.target.result;
+                    document.getElementById('profilePreview').style.display = 'block';
+                    updatePreview();
+                    showToast('Profile photo uploaded', 'success');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function updatePreview() {
+            const name = document.getElementById('cardName').value || 'Your Name';
+            const title = document.getElementById('cardTitle').value || 'Job Title';
+            const email = document.getElementById('cardEmail').value;
+            const phone = document.getElementById('cardPhone').value;
+
+            document.getElementById('previewName').textContent = name;
+            document.getElementById('previewTitle').textContent = title;
+            document.getElementById('previewEmail').innerHTML = `<i class="fas fa-envelope"></i> ${email || 'email'}`;
+            document.getElementById('previewPhone').innerHTML = `<i class="fas fa-phone"></i> ${phone || 'phone'}`;
+
+            const cardBg = document.getElementById('cardBg');
+            const themes = {
+                gradient1: 'linear-gradient(135deg, #6366f1 0%, #ec4899 100%)',
+                gradient2: 'linear-gradient(135deg, #06b6d4 0%, #6366f1 100%)',
+                gradient3: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)',
+                gradient4: 'linear-gradient(135deg, #10b981 0%, #06b6d4 100%)',
+                gradient5: 'linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%)',
+                dark: '#1e293b',
+                darker: '#0f172a'
+            };
+
+            if (currentCard.bgImage) {
+                cardBg.style.background = `url(${currentCard.bgImage}) center/cover`;
+            } else {
+                cardBg.style.background = themes[currentCard.theme] || themes.gradient1;
+            }
+
+            const cardLogo = document.getElementById('cardLogo');
+            if (currentCard.profileImage) {
+                cardLogo.innerHTML = `<img src="${currentCard.profileImage}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px;">`;
+            } else {
+                cardLogo.innerHTML = '<i class="fas fa-user"></i>';
+            }
+
+            generateQR();
+        }
+
+        function generateQR() {
+            const email = document.getElementById('cardEmail').value;
+            const phone = document.getElementById('cardPhone').value;
+            const website = document.getElementById('cardWebsite').value;
+            const name = document.getElementById('cardName').value;
+            const title = document.getElementById('cardTitle').value;
+
+            let qrData = 'https://github.com/nfc-card-creator';
+
+            if (name || email || phone) {
+                qrData = `BEGIN:VCARD
+VERSION:3.0
+FN:${name}
+TITLE:${title}
+EMAIL:${email}
+TEL:${phone}
+URL:${website}
+END:VCARD`;
+            } else if (website) {
+                qrData = website;
+            } else if (email) {
+                qrData = `mailto:${email}`;
+            } else if (phone) {
+                qrData = `tel:${phone}`;
+            }
+
+            const qrContainer = document.getElementById('qrcode');
+            qrContainer.innerHTML = '';
+
+            qrCode = new QRCode(qrContainer, {
+                text: qrData,
+                width: 180,
+                height: 180,
+                colorDark: '#0f172a',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        }
+
+        function saveCard() {
+            const name = document.getElementById('cardName').value;
+            if (!name) {
+                showToast('Please enter your name', 'error');
+                return;
+            }
+
+            currentCard.id = Date.now().toString();
+            currentCard.name = name;
+            currentCard.title = document.getElementById('cardTitle').value;
+            currentCard.company = document.getElementById('cardCompany').value;
+            currentCard.email = document.getElementById('cardEmail').value;
+            currentCard.phone = document.getElementById('cardPhone').value;
+            currentCard.website = document.getElementById('cardWebsite').value;
+            currentCard.bio = document.getElementById('cardBio').value;
+            currentCard.createdAt = new Date().toISOString();
+
+            savedCards.unshift(currentCard);
+            localStorage.setItem('nfcCards', JSON.stringify(savedCards));
+
+            showToast('Card saved successfully!', 'success');
+            resetForm();
+        }
+
+        function resetForm() {
+            document.getElementById('cardName').value = '';
+            document.getElementById('cardTitle').value = '';
+            document.getElementById('cardCompany').value = '';
+            document.getElementById('cardEmail').value = '';
+            document.getElementById('cardPhone').value = '';
+            document.getElementById('cardWebsite').value = '';
+            document.getElementById('cardBio').value = '';
+
+            currentCard = {
+                id: null, name: '', title: '', company: '', email: '', phone: '',
+                website: '', bio: '', theme: 'gradient1', template: 'modern',
+                bgImage: null, profileImage: null, createdAt: null
+            };
+
+            document.getElementById('bgPreview').style.display = 'none';
+            document.getElementById('profilePreview').style.display = 'none';
+            document.querySelectorAll('.color-option').forEach(o => o.classList.remove('active'));
+            document.querySelector('.color-option').classList.add('active');
+
+            updatePreview();
+        }
+
+        function loadSavedCards() {
+            const grid = document.getElementById('savedCardsGrid');
+
+            if (savedCards.length === 0) {
+                grid.innerHTML = `
+                    <div class="empty-state" style="grid-column: 1/-1;">
+                        <i class="fas fa-credit-card"></i>
+                        <h3>No cards yet</h3>
+                        <p>Create your first NFC card to see it here</p>
+                        <button class="btn btn-primary" onclick="showSection('creator')" style="margin-top: 1rem;">
+                            Create Card
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = savedCards.map(card => {
+                const bgStyle = card.bgImage 
+                    ? `background-image: url(${card.bgImage})` 
+                    : `background: ${getThemeGradient(card.theme)}`;
+
+                return `
+                    <div class="saved-card">
+                        <div class="saved-card-preview" style="${bgStyle}">
+                            <div class="saved-card-overlay"></div>
+                            <div class="saved-card-info">
+                                <div class="saved-card-name">${card.name}</div>
+                                <div style="font-size: 0.875rem; opacity: 0.9;">${card.title || 'No title'}</div>
+                            </div>
+                        </div>
+                        <div class="saved-card-actions">
+                            <button class="btn btn-secondary" onclick="viewCard('${card.id}')">
+                                <i class="fas fa-eye"></i> View
+                            </button>
+                            <button class="btn btn-primary" onclick="generateCardLink('${card.id}')">
+                                <i class="fas fa-link"></i> Link
+                            </button>
+                            <button class="btn btn-secondary" onclick="deleteCard('${card.id}')" style="color: var(--error);">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getThemeGradient(theme) {
+            const gradients = {
+                gradient1: 'linear-gradient(135deg, #6366f1 0%, #ec4899 100%)',
+                gradient2: 'linear-gradient(135deg, #06b6d4 0%, #6366f1 100%)',
+                gradient3: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)',
+                gradient4: 'linear-gradient(135deg, #10b981 0%, #06b6d4 100%)',
+                gradient5: 'linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%)',
+                dark: '#1e293b',
+                darker: '#0f172a'
+            };
+            return gradients[theme] || gradients.gradient1;
+        }
+
+        function viewCard(id) {
+            const card = savedCards.find(c => c.id === id);
+            if (!card) return;
+
+            const modalBody = document.getElementById('viewModalBody');
+            modalBody.innerHTML = `
+                <div style="text-align: center; margin-bottom: 1.5rem;">
+                    <div class="nfc-card" style="margin: 0 auto; transform: none;">
+                        <div class="card-bg" style="background: ${card.bgImage ? `url(${card.bgImage}) center/cover` : getThemeGradient(card.theme)};"></div>
+                        <div class="card-overlay"></div>
+                        <div class="card-content">
+                            <div class="card-header">
+                                <div class="card-logo">
+                                    ${card.profileImage ? `<img src="${card.profileImage}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px;">` : '<i class="fas fa-user"></i>'}
+                                </div>
+                                <div class="card-chip"></div>
+                            </div>
+                            <div class="card-body">
+                                <div class="card-name">${card.name}</div>
+                                <div class="card-title">${card.title || ''}</div>
+                                <div class="card-contact">
+                                    ${card.email ? `<span><i class="fas fa-envelope"></i> ${card.email}</span>` : ''}
+                                    ${card.phone ? `<span><i class="fas fa-phone"></i> ${card.phone}</span>` : ''}
+                                </div>
+                            </div>
+                            <div class="card-footer">
+                                <div class="card-nfc-icon">
+                                    <i class="fas fa-wifi"></i> NFC
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div style="background: var(--surface); padding: 1rem; border-radius: 10px;">
+                    <h4 style="margin-bottom: 0.75rem;">Contact Information</h4>
+                    ${card.email ? `<p><i class="fas fa-envelope" style="width: 20px; color: var(--primary);"></i> ${card.email}</p>` : ''}
+                    ${card.phone ? `<p><i class="fas fa-phone" style="width: 20px; color: var(--primary);"></i> ${card.phone}</p>` : ''}
+                    ${card.website ? `<p><i class="fas fa-globe" style="width: 20px; color: var(--primary);"></i> ${card.website}</p>` : ''}
+                    ${card.company ? `<p><i class="fas fa-building" style="width: 20px; color: var(--primary);"></i> ${card.company}</p>` : ''}
+                    ${card.bio ? `<p style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border);"><i class="fas fa-quote-left" style="color: var(--primary);"></i> ${card.bio}</p>` : ''}
+                </div>
+            `;
+
+            document.getElementById('viewModal').classList.add('active');
+        }
+
+        function generatePublicLink() {
+            const name = document.getElementById('cardName').value;
+            if (!name) {
+                showToast('Please enter your name first', 'error');
+                return;
+            }
+
+            const cardData = {
+                name: name,
+                title: document.getElementById('cardTitle').value,
+                email: document.getElementById('cardEmail').value,
+                phone: document.getElementById('cardPhone').value,
+                website: document.getElementById('cardWebsite').value,
+                company: document.getElementById('cardCompany').value,
+                bio: document.getElementById('cardBio').value
+            };
+
+            const encoded = btoa(JSON.stringify(cardData));
+            const baseUrl = window.location.href.split('?')[0].split('#')[0];
+            const publicUrl = `${baseUrl}?card=${encoded}`;
+
+            document.getElementById('publicLink').value = publicUrl;
+            document.getElementById('linkModal').classList.add('active');
+        }
+
+        function generateCardLink(id) {
+            const card = savedCards.find(c => c.id === id);
+            if (!card) return;
+
+            const encoded = btoa(JSON.stringify(card));
+            const baseUrl = window.location.href.split('?')[0].split('#')[0];
+            const publicUrl = `${baseUrl}?card=${encoded}`;
+
+            document.getElementById('publicLink').value = publicUrl;
+            document.getElementById('linkModal').classList.add('active');
+        }
+
+        function copyLink() {
+            const linkInput = document.getElementById('publicLink');
+            linkInput.select();
+            document.execCommand('copy');
+            showToast('Link copied to clipboard!', 'success');
+        }
+
+        function shareVia(platform) {
+            const link = document.getElementById('publicLink').value;
+            const text = 'Check out my NFC digital card!';
+
+            const urls = {
+                twitter: `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(link)}`,
+                linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(link)}`,
+                email: `mailto:?subject=${encodeURIComponent(text)}&body=${encodeURIComponent(link)}`
+            };
+
+            window.open(urls[platform], '_blank');
+        }
+
+        function deleteCard(id) {
+            if (confirm('Are you sure you want to delete this card?')) {
+                savedCards = savedCards.filter(c => c.id !== id);
+                localStorage.setItem('nfcCards', JSON.stringify(savedCards));
+                loadSavedCards();
+                showToast('Card deleted', 'success');
+            }
+        }
+
+        function downloadQR() {
+            const qrCanvas = document.querySelector('#qrcode canvas');
+            if (qrCanvas) {
+                const link = document.createElement('a');
+                link.download = 'nfc-card-qr.png';
+                link.href = qrCanvas.toDataURL();
+                link.click();
+                showToast('QR code downloaded', 'success');
+            }
+        }
+
+        function downloadCurrentCard() {
+            showToast('Use browser print to save as PDF', 'success');
+            window.print();
+        }
+
+        function exportAllCards() {
+            if (savedCards.length === 0) {
+                showToast('No cards to export', 'error');
+                return;
+            }
+
+            const dataStr = JSON.stringify(savedCards, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'nfc-cards-backup.json';
+            link.click();
+            URL.revokeObjectURL(url);
+            showToast('Cards exported successfully', 'success');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+
+            const icon = type === 'success' ? 'check-circle' : 'exclamation-circle';
+            const title = type === 'success' ? 'Success' : 'Error';
+
+            toast.innerHTML = `
+                <div class="toast-icon">
+                    <i class="fas fa-${icon}"></i>
+                </div>
+                <div class="toast-content">
+                    <div class="toast-title">${title}</div>
+                    <div class="toast-message">${message}</div>
+                </div>
+            `;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function checkUrlParams() {
+            const params = new URLSearchParams(window.location.search);
+            const cardData = params.get('card');
+
+            if (cardData) {
+                try {
+                    const card = JSON.parse(atob(cardData));
+                    document.getElementById('cardName').value = card.name || '';
+                    document.getElementById('cardTitle').value = card.title || '';
+                    document.getElementById('cardEmail').value = card.email || '';
+                    document.getElementById('cardPhone').value = card.phone || '';
+                    document.getElementById('cardWebsite').value = card.website || '';
+                    document.getElementById('cardCompany').value = card.company || '';
+                    document.getElementById('cardBio').value = card.bio || '';
+
+                    if (card.theme) {
+                        currentCard.theme = card.theme;
+                        document.querySelectorAll('.color-option').forEach(o => {
+                            o.classList.toggle('active', o.dataset.color === card.theme);
+                        });
+                    }
+
+                    updatePreview();
+                    showToast('Card loaded from link!', 'success');
+                } catch (e) {
+                    console.error('Failed to load card from URL', e);
+                }
+            }
+        }
+
+        window.addEventListener('click', (e) => {
+            if (e.target.classList.contains('modal-overlay')) {
+                e.target.classList.remove('active');
+            }
+        });
+    </script>
+</body>
+</html>

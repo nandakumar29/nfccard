@@ -861,6 +861,7 @@
             100% { transform: scale(2); opacity: 0; }
         }
     </style>
+<base target="_blank">
 </head>
 <body>
     <div class="bg-animation"></div>
@@ -1530,9 +1531,12 @@ END:VCARD`;
                 profileImage: currentCard.profileImage
             };
 
-            const encoded = btoa(JSON.stringify(cardData));
+            // Store in localStorage with a short hash ID
+            const hashId = generateShortHash();
+            localStorage.setItem('shared_' + hashId, JSON.stringify(cardData));
+
             const baseUrl = window.location.href.split('?')[0].split('#')[0];
-            const publicUrl = `${baseUrl}?card=${encoded}`;
+            const publicUrl = `${baseUrl}?c=${hashId}`;
 
             document.getElementById('publicLink').value = publicUrl;
             document.getElementById('linkModal').classList.add('active');
@@ -1542,12 +1546,24 @@ END:VCARD`;
             const card = savedCards.find(c => c.id === id);
             if (!card) return;
 
-            const encoded = btoa(JSON.stringify(card));
+            // Store in localStorage with a short hash ID
+            const hashId = generateShortHash();
+            localStorage.setItem('shared_' + hashId, JSON.stringify(card));
+
             const baseUrl = window.location.href.split('?')[0].split('#')[0];
-            const publicUrl = `${baseUrl}?card=${encoded}`;
+            const publicUrl = `${baseUrl}?c=${hashId}`;
 
             document.getElementById('publicLink').value = publicUrl;
             document.getElementById('linkModal').classList.add('active');
+        }
+
+        function generateShortHash() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+            let result = '';
+            for (let i = 0; i < 8; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return result;
         }
 
         function copyLink() {
@@ -1645,12 +1661,21 @@ END:VCARD`;
 
         function checkUrlParams() {
             const params = new URLSearchParams(window.location.search);
-            const cardData = params.get('card');
+            const hashId = params.get('c');
 
-            if (cardData) {
+            if (hashId) {
                 try {
-                    const card = JSON.parse(atob(cardData));
-                    showSharedCardView(card);
+                    const stored = localStorage.getItem('shared_' + hashId);
+                    if (stored) {
+                        const card = JSON.parse(stored);
+                        showSharedCardView(card);
+                    } else {
+                        showSharedCardView({
+                            name: 'Card Not Found',
+                            title: 'This link may have expired or the card was deleted',
+                            theme: 'gradient1'
+                        });
+                    }
                 } catch (e) {
                     console.error('Failed to load card from URL', e);
                 }
